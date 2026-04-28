@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeFit - 3D Architecture Showcase</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --text-color: #f8fafc;
+      --layer-gap: 80px;
+      --accent: #3b82f6;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-color);
+      color: var(--text-color);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      perspective: 1500px;
+    }
+
+    .header {
+      position: absolute;
+      top: 40px;
+      text-align: center;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 2.5rem;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 2px;
+    }
+
+    .header p {
+      color: #94a3b8;
+      margin-top: 10px;
+      font-size: 1.1rem;
+    }
+
+    .scene {
+      position: relative;
+      width: 600px;
+      height: 600px;
+      transform-style: preserve-3d;
+      transform: rotateX(60deg) rotateZ(-45deg);
+      transition: transform 0.1s ease-out;
+      cursor: grab;
+    }
+    
+    .scene:active {
+      cursor: grabbing;
+    }
+
+    .layer {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      left: 0;
+      top: 0;
+      background: rgba(30, 41, 59, 0.7);
+      border: 2px solid rgba(148, 163, 184, 0.2);
+      border-radius: 20px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 40px;
+      box-sizing: border-box;
+      transform-style: preserve-3d;
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 
+        0 0 20px rgba(0,0,0,0.5),
+        inset 0 0 20px rgba(255,255,255,0.05);
+    }
+
+    .layer::before {
+      content: attr(data-title);
+      position: absolute;
+      top: -30px;
+      left: 0;
+      color: #cbd5e1;
+      font-size: 1.2rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      transform: translateZ(20px) rotateX(-90deg);
+      transform-origin: bottom;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    .scene:hover .layer::before {
+      opacity: 1;
+    }
+
+    /* Layer positioning */
+    .layer-1 { transform: translateZ(calc(var(--layer-gap) * 2)); border-color: rgba(96, 165, 250, 0.4); }
+    .layer-2 { transform: translateZ(var(--layer-gap)); border-color: rgba(52, 211, 153, 0.4); }
+    .layer-3 { transform: translateZ(0); border-color: rgba(244, 63, 94, 0.4); }
+
+    /* Hover effect to separate layers */
+    .scene:hover .layer-1 { transform: translateZ(calc(var(--layer-gap) * 3.5)); box-shadow: 0 50px 50px rgba(0,0,0,0.5); border-color: rgba(96, 165, 250, 0.8); }
+    .scene:hover .layer-2 { transform: translateZ(calc(var(--layer-gap) * 1.75)); box-shadow: 0 30px 40px rgba(0,0,0,0.5); border-color: rgba(52, 211, 153, 0.8); }
+    .scene:hover .layer-3 { transform: translateZ(0); box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-color: rgba(244, 63, 94, 0.8); }
+
+    .node {
+      background: rgba(15, 23, 42, 0.9);
+      padding: 15px 25px;
+      border-radius: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.1);
+      transform: translateZ(20px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .node:hover {
+      transform: translateZ(40px) scale(1.1);
+      background: rgba(30, 41, 59, 1);
+      border-color: var(--accent);
+    }
+
+    .node span {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
+    .controls {
+      position: absolute;
+      bottom: 40px;
+      display: flex;
+      gap: 15px;
+      z-index: 100;
+    }
+
+    button {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      backdrop-filter: blur(4px);
+      transition: all 0.2s;
+    }
+
+    button:hover {
+      background: rgba(255,255,255,0.2);
+      border-color: white;
+    }
+    
+    .connection-line {
+      position: absolute;
+      width: 4px;
+      background: linear-gradient(to bottom, rgba(96, 165, 250, 0.8), rgba(52, 211, 153, 0.8));
+      transform-origin: top center;
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
+    }
+    
+    /* Particles */
+    .particle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #fff;
+      animation: float 4s infinite linear;
+    }
+    
+    @keyframes float {
+      0% { transform: translateY(0) translateZ(0); opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { transform: translateY(-200px) translateZ(100px); opacity: 0; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>BeFit Architecture</h1>
+    <p>Interactive 3D Visualization of the Application Stack</p>
+  </div>
+
+  <div class="scene" id="scene">
+    <!-- Frontend / UI Layer -->
+    <div class="layer layer-1" data-title="Frontend UI Layer (React + Framer Motion)">
+      <div class="node" style="border-top: 3px solid #60a5fa">
+        Timeline Grid
+        <span>React Component</span>
+      </div>
+      <div class="node" style="border-top: 3px solid #60a5fa">
+        Inbox & Tasks
+        <span>React Component</span>
+      </div>
+      <div class="node" style="border-top: 3px solid #60a5fa">
+        Encrypted Vault
+        <span>Crypto-js Engine</span>
+      </div>
+      <div class="node" style="border-top: 3px solid #60a5fa">
+        Analytics Dashboard
+        <span>Recharts SVG</span>
+      </div>
+    </div>
+
+    <!-- State Management Layer -->
+    <div class="layer layer-2" data-title="State Management (Zustand + Persistence)">
+      <div class="node" style="border-top: 3px solid #34d399; width: 80%">
+        Zustand Global Store
+        <span>React Hooks Engine</span>
+      </div>
+      <div class="node" style="border-top: 3px solid #34d399">
+        Habits/Tasks Slice
+        <span>Data Logic</span>
+      </div>
+      <div class="node" style="border-top: 3px solid #34d399">
+        Vault & Diary Slice
+        <span>Secure State</span>
+      </div>
+    </div>
+
+    <!-- Backend & Sync Layer -->
+    <div class="layer layer-3" data-title="Cloud & Sync Engine (Firebase + LocalStorage)">
+      <div class="node" style="border-top: 3px solid #f43f5e">
+        Firebase Auth
+        <span>Google OAuth</span>
+      </div>
+      <div class="node" style="border-top: 3px solid #f43f5e">
+        Firestore Database
+        <span>Cloud SyncEngine</span>
+      </div>
+      <div class="node" style="border-top: 3px solid #f43f5e">
+        Local Storage
+        <span>Offline First</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="resetView()">Reset View</button>
+    <button onclick="toggleExplode()">Toggle Explode</button>
+  </div>
+
+  <script>
+    const scene = document.getElementById('scene');
+    let isExploded = false;
+    let baseRotateX = 60;
+    let baseRotateZ = -45;
+    
+    // Mouse tracking for parallax
+    document.addEventListener('mousemove', (e) => {
+      if(isDragging) return;
+      
+      const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
+      const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
+      
+      scene.style.transform = \`rotateX(\${baseRotateX - yAxis}deg) rotateZ(\${baseRotateZ + xAxis}deg)\`;
+    });
+
+    // Drag to rotate
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
+
+    scene.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      previousMousePosition = { x: e.offsetX, y: e.offsetY };
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      
+      const deltaMove = {
+        x: e.offsetX - previousMousePosition.x,
+        y: e.offsetY - previousMousePosition.y
+      };
+
+      baseRotateZ += deltaMove.x * 0.5;
+      baseRotateX -= deltaMove.y * 0.5;
+      
+      // Clamp X rotation
+      baseRotateX = Math.max(0, Math.min(baseRotateX, 90));
+
+      scene.style.transform = \`rotateX(\${baseRotateX}deg) rotateZ(\${baseRotateZ}deg)\`;
+
+      previousMousePosition = { x: e.offsetX, y: e.offsetY };
+    });
+
+    // Controls
+    window.resetView = () => {
+      baseRotateX = 60;
+      baseRotateZ = -45;
+      scene.style.transform = \`rotateX(\${baseRotateX}deg) rotateZ(\${baseRotateZ}deg)\`;
+    };
+
+    window.toggleExplode = () => {
+      isExploded = !isExploded;
+      const root = document.documentElement;
+      if(isExploded) {
+        root.style.setProperty('--layer-gap', '150px');
+      } else {
+        root.style.setProperty('--layer-gap', '80px');
+      }
+    };
+    
+    // Add floating particles to simulate data flow
+    function createParticles() {
+      for(let i=0; i<15; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.top = Math.random() * 100 + '%';
+        p.style.animationDelay = Math.random() * 4 + 's';
+        scene.appendChild(p);
+      }
+    }
+    createParticles();
+
+  </script>
+</body>
+</html>
