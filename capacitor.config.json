@@ -1,0 +1,6 @@
+{
+  "appId": "com.befit.app",
+  "appName": "BeFit",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
